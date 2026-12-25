@@ -1,0 +1,190 @@
+# Clinic waiting
+
+Patients check today's waiting time for a doctor before they come to the clinic. Clinic staff log in and update the times.
+
+- **Patients** choose a type of doctor from a list and see the waiting time. They don't need an account.
+- **Staff** log in with one shared worker account and change the time for each type of doctor.
+- The app shows times for **today only**. A time saved yesterday is never shown.
+
+## Photos
+
+The times in the photos are examples.
+
+| There is a waiting time | No wait |
+|---|---|
+| <img src="docs/images/patient-time.png" alt="Patient page: about 2 hours for a general doctor" width="300"> | <img src="docs/images/patient-no-wait.png" alt="Patient page: no wait now for a dentist" width="300"> |
+
+| No time yet today | Clinic closed |
+|---|---|
+| <img src="docs/images/patient-no-data.png" alt="Patient page: no waiting time yet today for a surgeon" width="300"> | <img src="docs/images/patient-closed.png" alt="Patient page: the clinic is closed now, with the opening hours" width="300"> |
+
+**Worker login**
+
+<img src="docs/images/staff-login.png" alt="Login page with username and password" width="300">
+
+**Staff dashboard**
+
+<img src="docs/images/staff-dashboard.png" alt="Staff dashboard with hours, minutes and a Save button for each type of doctor" width="800">
+
+## Technologies
+
+| Part | Technology | Folder |
+|---|---|---|
+| Pages | Angular 22 | `frontend` |
+| API | Java 21, Spring Boot 4 | `backend` |
+| Database | PostgreSQL 17, Liquibase | `backend/compose.yaml`, `backend/src/main/resources/db/changelog` |
+
+## Start the app
+
+You need Java 21, Maven, Docker Desktop, and Node.js 22.22.3+, 24.15+ or 26.
+
+1. Start Docker Desktop.
+2. Start the backend. The database starts automatically.
+
+   ```
+   cd backend
+   mvn spring-boot:run
+   ```
+
+   In IntelliJ, you can use the run configuration **Clinic Waiting backend**.
+
+3. Start the pages in a second terminal.
+
+   ```
+   cd frontend
+   npm install
+   npm start
+   ```
+
+4. Open http://localhost:4200.
+
+The worker login for development is at the top of `backend/src/main/resources/application-dev.yml`. Never use this password on a real server.
+
+### Test when the clinic is closed
+
+The clinic is open Monday to Friday, 08:00-18:00 (Warsaw time). To see waiting times at any hour, start the backend like this:
+
+```
+mvn spring-boot:run "-Dspring-boot.run.arguments=--clinic.opens=00:00 --clinic.closes=23:59 --clinic.last-day=SUNDAY"
+```
+
+## API
+
+| Request | What it does | Who can use it |
+|---|---|---|
+| `GET /api/wait-times` | Gets today's times for all types | Everyone |
+| `GET /api/wait-times/{type}` | Gets today's time for one type, for example `surgeon` | Everyone |
+| `PUT /api/wait-times/{type}` | Changes the time, for example `{"waitMinutes": 120}` | Staff |
+| `POST /api/login` | Logs in a worker | Staff |
+| `POST /api/logout` | Logs out a worker | Staff |
+| `GET /api/session` | Checks if a worker is logged in | Staff |
+
+Each waiting time has a status:
+
+- `AVAILABLE`: there is a time for today
+- `NO_DATA`: staff have not saved a time today
+- `CLOSED`: the clinic is closed now
+
+**Swagger:** when the backend runs in development, open http://localhost:8080/swagger-ui.html to read about the API and try it.
+To change a time there, run `POST /api/login` first with **Try it out**. After a logout, refresh the page before you log in again.
+
+Swagger is off outside development.
+
+### Example requests
+
+Start the backend first. The commands work in Git Bash, macOS and Linux.
+
+**As a patient**
+
+```bash
+# All types of doctors
+curl http://localhost:8080/api/wait-times
+
+# One type of doctor
+curl http://localhost:8080/api/wait-times/surgeon
+
+# Unknown type: returns 404
+curl -i http://localhost:8080/api/wait-times/abc
+```
+
+Example answer for one type:
+
+```json
+{
+  "type": "surgeon",
+  "name": "Surgeon",
+  "status": "AVAILABLE",
+  "waitMinutes": 120,
+  "updatedAt": "2026-12-28T09:15:00Z",
+  "openingHours": "Monday to Friday, 08:00-18:00"
+}
+```
+
+`updatedAt` is in UTC. The pages show it in local time.
+
+**As a worker**
+
+Every `POST` and `PUT` needs the CSRF token from the `XSRF-TOKEN` cookie. Angular and Swagger send it automatically, but with `curl` you must send it yourself. Run these commands in the same terminal:
+
+```bash
+# The password is at the top of backend/src/main/resources/application-dev.yml
+read -rsp "Worker password: " PASSWORD
+```
+
+```bash
+# Reads the newest token from the saved cookies
+token() { curl -s -o /dev/null -b cookies.txt -c cookies.txt http://localhost:8080/api/wait-times; awk '$6 == "XSRF-TOKEN" { print $7 }' cookies.txt; }
+
+# Log in: returns 204
+curl -i -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $(token)" \
+  --data-urlencode "username=worker" --data-urlencode "password=$PASSWORD" \
+  http://localhost:8080/api/login
+
+# Set the surgeon to 2 hours: returns 200
+curl -i -X PUT -b cookies.txt -H "X-XSRF-TOKEN: $(token)" \
+  -H "Content-Type: application/json" -d '{"waitMinutes": 120}' \
+  http://localhost:8080/api/wait-times/surgeon
+
+# Wrong value: returns 400, and the old time stays
+curl -i -X PUT -b cookies.txt -H "X-XSRF-TOKEN: $(token)" \
+  -H "Content-Type: application/json" -d '{"waitMinutes": -5}' \
+  http://localhost:8080/api/wait-times/surgeon
+
+# Log out: returns 204
+curl -i -X POST -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $(token)" \
+  http://localhost:8080/api/logout
+
+# Change without login: returns 401
+curl -i -X PUT -b cookies.txt -H "X-XSRF-TOKEN: $(token)" \
+  -H "Content-Type: application/json" -d '{"waitMinutes": 10}' \
+  http://localhost:8080/api/wait-times/surgeon
+
+rm cookies.txt
+```
+
+## Tests
+
+The backend tests need Docker, because they use a real PostgreSQL database.
+
+```
+cd backend
+mvn test
+```
+
+```
+cd frontend
+npm test
+```
+
+## Settings
+
+| Setting | Where | Default |
+|---|---|---|
+| Opening days, hours and time zone | `clinic` in `application.yml` | Monday to Friday, 08:00-18:00, Warsaw |
+| Worker username | `STAFF_USERNAME` | `worker` |
+| Worker password, as a BCrypt hash | `STAFF_PASSWORD_HASH` | None: the app doesn't start without it outside development |
+| Types of doctors | `DoctorType.java` | 12 types |
+
+## Change the database
+
+Never edit a Liquibase file that has already run. Add a new file to `db/changelog/changes`, for example `002-add-column.xml`, and include it at the end of `db.changelog-master.xml`.

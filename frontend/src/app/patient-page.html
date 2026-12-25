@@ -1,0 +1,31 @@
+<header>
+  <a class="button" routerLink="/staff">Log in as worker</a>
+</header>
+
+<main>
+  <h1><label for="doctor">Which doctor do you need?</label></h1>
+  <select id="doctor" #list (change)="choose(list.value)">
+    <option value="" [selected]="!type()">Choose a doctor</option>
+    @for (doctor of doctors(); track doctor.type) {
+      <option [value]="doctor.type" [selected]="doctor.type === type()">{{ doctor.name }}</option>
+    }
+  </select>
+
+  <div aria-live="polite">
+    @if (failed()) {
+      <p class="banner yellow">We can't load the waiting time</p>
+      <p>Check your internet connection.</p>
+    } @else if (message(); as message) {
+      <p class="banner {{ message.color }}">{{ message.title }}</p>
+      @for (detail of message.details; track detail) {
+        <p>{{ detail }}</p>
+      }
+    } @else if (loading()) {
+      <p>Loading the waiting time...</p>
+    }
+  </div>
+
+  @if (failed()) {
+    <button type="button" class="main" (click)="retry()">Try again</button>
+  }
+</main>

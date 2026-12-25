@@ -1,0 +1,77 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 16px;
+  background: #fff;
+  color: #1c2430;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+app-patient-page,
+app-login-page {
+  display: block;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+app-staff-page main {
+  margin: 0 auto;
+}
+
+h1 {
+  font-size: 22px;
+  line-height: 1.3;
+}
+
+a {
+  color: #0c447c;
+}
+
+select,
+input,
+button,
+.button {
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid #5c6675;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+select,
+input {
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.main {
+  width: 100%;
+  border-color: #0c447c;
+  background: #0c447c;
+  color: #fff;
+}
+
+.error {
+  color: #a32d2d;
+}
+
+:focus-visible {
+  outline: 3px solid #378add;
+  outline-offset: 2px;
+}

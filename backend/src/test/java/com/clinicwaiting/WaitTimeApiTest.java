@@ -191,6 +191,21 @@ class WaitTimeApiTest {
     }
 
     @Test
+    @DisplayName("The session check knows if a worker is logged in")
+    void sessionCheck() throws Exception {
+        mvc.perform(get("/api/session")).andExpect(status().isUnauthorized());
+
+        mvc.perform(get("/api/session").session(logIn())).andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("Swagger is off unless the app runs in development")
+    void swaggerIsOff() throws Exception {
+        mvc.perform(get("/v3/api-docs")).andExpect(status().isNotFound());
+        mvc.perform(get("/swagger-ui/index.html")).andExpect(status().isNotFound());
+    }
+
+    @Test
     @DisplayName("A wrong password returns 401")
     void wrongPassword() throws Exception {
         mvc.perform(formLogin("/api/login").user("worker").password("wrong"))
