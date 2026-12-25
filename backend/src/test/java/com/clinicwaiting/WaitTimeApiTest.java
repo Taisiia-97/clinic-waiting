@@ -10,6 +10,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -196,6 +197,15 @@ class WaitTimeApiTest {
         mvc.perform(get("/api/session")).andExpect(status().isUnauthorized());
 
         mvc.perform(get("/api/session").session(logIn())).andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("Page addresses open Angular, but unknown API addresses stay closed")
+    void pageAddresses() throws Exception {
+        for (String page : new String[] {"/doctor/surgeon", "/staff", "/staff/login", "/abc"}) {
+            mvc.perform(get(page)).andExpect(status().isOk()).andExpect(forwardedUrl("/index.html"));
+        }
+        mvc.perform(get("/api/abc")).andExpect(status().isUnauthorized());
     }
 
     @Test

@@ -1,0 +1,9 @@
+.git
+.idea
+.run
+docs
+**/target
+**/node_modules
+**/dist
+**/.angular
+**/.env

@@ -1,0 +1,19 @@
+# Render reads this file and creates the web service
+services:
+  - type: web
+    name: clinic-waiting
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: master
+    healthCheckPath: /
+    envVars:
+      # Render asks for these values. Never write them in this file.
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: STAFF_PASSWORD_HASH
+        sync: false
