@@ -18,9 +18,18 @@ These links work on any computer or phone:
 | All waiting times as API data | https://clinic-waiting.onrender.com/api/wait-times |
 
 - Patients open the address and choose a doctor. They don't need an account.
-- Staff click **Log in as worker**. The clinic gives them the password.
+- Staff click **Log in as worker**. The login for the demo is below.
 - Outside opening hours (Monday to Friday, 08:00-18:00, Warsaw time), the page shows "The clinic is closed now".
 - The app sleeps after 15 minutes without visitors. Then the first page can take a few minutes to open.
+
+**Worker login for the demo**
+
+| Field | Value |
+|---|---|
+| Username | `worker` |
+| Password | `Taechka97!` |
+
+This login is public, so it is only for the demo. A real clinic must use a different password.
 
 ## Photos
 
@@ -151,7 +160,7 @@ Example answer for one type:
 Every `POST` and `PUT` needs the CSRF token from the `XSRF-TOKEN` cookie. Angular and Swagger send it automatically, but with `curl` you must send it yourself. Run these commands in the same terminal. In the online app, they change the real waiting time for a surgeon:
 
 ```bash
-# Online: the password from the clinic
+# Online: the password from "Worker login for the demo"
 # On your computer: the password at the top of backend/src/main/resources/application-dev.yml
 read -rsp "Worker password: " PASSWORD
 ```
