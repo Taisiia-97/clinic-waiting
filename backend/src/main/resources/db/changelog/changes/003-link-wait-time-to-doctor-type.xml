@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- wait_time kept the name of the old Java enum, for example DENTIST. Now it points to doctor_type. -->
+    <changeSet id="003-link-wait-time-to-doctor-type" author="clinic-waiting">
+        <addColumn tableName="wait_time">
+            <column name="doctor_type_id" type="BIGINT"/>
+        </addColumn>
+        <sql>
+            UPDATE wait_time SET doctor_type_id =
+                (SELECT id FROM doctor_type WHERE slug = lower(wait_time.doctor_type))
+        </sql>
+        <!-- Times of types that are no longer in the list. Patients see times for one day only. -->
+        <delete tableName="wait_time">
+            <where>doctor_type_id IS NULL</where>
+        </delete>
+
+        <dropPrimaryKey tableName="wait_time" constraintName="pk_wait_time"/>
+        <dropColumn tableName="wait_time" columnName="doctor_type"/>
+        <addPrimaryKey tableName="wait_time" columnNames="doctor_type_id" constraintName="pk_wait_time"/>
+        <addForeignKeyConstraint constraintName="fk_wait_time_doctor_type"
+                                 baseTableName="wait_time" baseColumnNames="doctor_type_id"
+                                 referencedTableName="doctor_type" referencedColumnNames="id"/>
+
+        <!-- The old enum knew only its own types, so other times are deleted -->
+        <rollback>
+            ALTER TABLE wait_time DROP CONSTRAINT fk_wait_time_doctor_type;
+            ALTER TABLE wait_time DROP CONSTRAINT pk_wait_time;
+            ALTER TABLE wait_time ADD COLUMN doctor_type VARCHAR(30);
+            UPDATE wait_time SET doctor_type =
+                (SELECT upper(slug) FROM doctor_type t
+                 WHERE t.id = wait_time.doctor_type_id AND slug IN ('dentist', 'cardiologist'));
+            DELETE FROM wait_time WHERE doctor_type IS NULL;
+            ALTER TABLE wait_time DROP COLUMN doctor_type_id;
+            ALTER TABLE wait_time ADD CONSTRAINT pk_wait_time PRIMARY KEY (doctor_type);
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

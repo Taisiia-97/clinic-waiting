@@ -1,41 +1,52 @@
 package com.clinicwaiting;
 
-import java.util.Arrays;
-import java.util.Optional;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.util.Locale;
 
-/** The fixed list of doctor types in this version. */
-public enum DoctorType {
-    GENERAL_DOCTOR("general-doctor", "General doctor"),
-    PEDIATRICIAN("pediatrician", "Pediatrician"),
-    DENTIST("dentist", "Dentist"),
-    SURGEON("surgeon", "Surgeon"),
-    GYNECOLOGIST("gynecologist", "Gynecologist"),
-    CARDIOLOGIST("cardiologist", "Heart doctor (cardiologist)"),
-    DERMATOLOGIST("dermatologist", "Skin doctor (dermatologist)"),
-    OPHTHALMOLOGIST("ophthalmologist", "Eye doctor (ophthalmologist)"),
-    ENT_DOCTOR("ent-doctor", "Ear, nose and throat doctor (ENT)"),
-    ORTHOPEDIST("orthopedist", "Bone and joint doctor (orthopedist)"),
-    NEUROLOGIST("neurologist", "Nerve and brain doctor (neurologist)"),
-    PSYCHIATRIST("psychiatrist", "Mental health doctor (psychiatrist)");
+/** A type of doctor in the clinic, for example a dentist. Workers can add new types. */
+@Entity
+@Table(name = "doctor_type")
+public class DoctorType {
 
-    private final String slug;
-    private final String displayName;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-    DoctorType(String slug, String displayName) {
-        this.slug = slug;
-        this.displayName = displayName;
+    private String slug;
+
+    private String name;
+
+    protected DoctorType() {
+        // Needed by JPA
     }
 
-    /** The name used in the URL, for example /api/wait-times/surgeon. */
-    public String slug() {
+    public DoctorType(String name) {
+        this.name = name.strip().replaceAll("\\s+", " ");
+        this.slug = toSlug(this.name);
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    /** The name used in the URL, for example /api/wait-times/eye-doctor. It is unique. */
+    public String getSlug() {
         return slug;
     }
 
-    public String displayName() {
-        return displayName;
+    /** The name that patients see, for example "Eye doctor". */
+    public String getName() {
+        return name;
     }
 
-    public static Optional<DoctorType> fromSlug(String slug) {
-        return Arrays.stream(values()).filter(type -> type.slug.equals(slug)).findFirst();
+    /** "Eye doctor (ophthalmologist)" becomes "eye-doctor-ophthalmologist". */
+    private static String toSlug(String name) {
+        return name.toLowerCase(Locale.ROOT)
+                .replaceAll("[^\\p{L}\\p{N}]+", "-")
+                .replaceAll("^-|-$", "");
     }
 }

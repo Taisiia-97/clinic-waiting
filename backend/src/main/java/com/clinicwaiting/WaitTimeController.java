@@ -7,14 +7,12 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 @Tag(name = "Waiting times", description = "Today's waiting time for each type of doctor")
 @RestController
@@ -22,9 +20,11 @@ import org.springframework.web.server.ResponseStatusException;
 public class WaitTimeController {
 
     private final WaitTimeService service;
+    private final DoctorTypeService doctorTypes;
 
-    public WaitTimeController(WaitTimeService service) {
+    public WaitTimeController(WaitTimeService service, DoctorTypeService doctorTypes) {
         this.service = service;
+        this.doctorTypes = doctorTypes;
     }
 
     @Operation(summary = "Get today's times for all types of doctors", description = "No login needed.")
@@ -38,8 +38,8 @@ public class WaitTimeController {
     @ApiResponse(responseCode = "404", description = "Unknown type of doctor", content = @Content)
     @GetMapping("/{type}")
     public WaitTimeResponse getOne(
-            @Parameter(example = "surgeon") @PathVariable("type") String type) {
-        return service.getOne(findType(type));
+            @Parameter(example = "dentist") @PathVariable("type") String type) {
+        return service.getOne(doctorTypes.find(type));
     }
 
     @Operation(summary = "Change today's time for one type of doctor", description = "Only for a logged-in worker.")
@@ -49,13 +49,8 @@ public class WaitTimeController {
     @ApiResponse(responseCode = "404", description = "Unknown type of doctor", content = @Content)
     @PutMapping("/{type}")
     public WaitTimeResponse update(
-            @Parameter(example = "surgeon") @PathVariable("type") String type,
+            @Parameter(example = "dentist") @PathVariable("type") String type,
             @Valid @RequestBody UpdateWaitTimeRequest request) {
-        return service.update(findType(type), request.waitMinutes());
-    }
-
-    private static DoctorType findType(String slug) {
-        return DoctorType.fromSlug(slug)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown type of doctor"));
+        return service.update(doctorTypes.find(type), request.waitMinutes());
     }
 }

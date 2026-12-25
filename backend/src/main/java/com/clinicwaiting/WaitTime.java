@@ -1,8 +1,6 @@
 package com.clinicwaiting;
 
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
@@ -13,8 +11,7 @@ import java.time.Instant;
 public class WaitTime {
 
     @Id
-    @Enumerated(EnumType.STRING)
-    private DoctorType doctorType;
+    private Long doctorTypeId;
 
     private int waitMinutes;
 
@@ -24,14 +21,14 @@ public class WaitTime {
         // Needed by JPA
     }
 
-    public WaitTime(DoctorType doctorType, int waitMinutes, Instant updatedAt) {
-        this.doctorType = doctorType;
+    public WaitTime(Long doctorTypeId, int waitMinutes, Instant updatedAt) {
+        this.doctorTypeId = doctorTypeId;
         this.waitMinutes = waitMinutes;
         this.updatedAt = updatedAt;
     }
 
-    public DoctorType getDoctorType() {
-        return doctorType;
+    public Long getDoctorTypeId() {
+        return doctorTypeId;
     }
 
     public int getWaitMinutes() {

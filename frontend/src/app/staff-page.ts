@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { WaitTime, clockText, durationText, readDuration } from './wait-time';
 import { WaitTimeApi } from './wait-time-api';
@@ -24,8 +24,17 @@ export class StaffPage {
   protected readonly rows = signal<Row[]>([]);
   protected readonly failed = signal(false);
 
+  /** The form for a new doctor type. */
+  protected readonly adding = signal(false);
+  protected readonly sending = signal(false);
+  protected readonly addError = signal('');
+  protected readonly added = signal('');
+  private readonly nameField = viewChild<ElementRef<HTMLInputElement>>('name');
+
   constructor() {
     this.load();
+    // The worker can type at once after a click on the plus button
+    effect(() => this.nameField()?.nativeElement.focus());
   }
 
   protected load(): void {
@@ -33,6 +42,48 @@ export class StaffPage {
     this.api.getAll().subscribe({
       next: (waitTimes) => this.rows.set(waitTimes.map(toRow)),
       error: () => this.failed.set(true),
+    });
+  }
+
+  protected openForm(): void {
+    this.added.set('');
+    this.adding.set(true);
+  }
+
+  protected closeForm(): void {
+    this.addError.set('');
+    this.adding.set(false);
+  }
+
+  protected addType(name: string): void {
+    if (this.sending()) {
+      return;
+    }
+    if (!/\p{L}/u.test(name)) {
+      this.addError.set('Enter a name with letters, for example Surgeon');
+      return;
+    }
+    this.addError.set('');
+    this.sending.set(true);
+    this.api.addDoctorType(name).subscribe({
+      next: (waitTime) => {
+        this.sending.set(false);
+        this.closeForm();
+        this.rows.update((rows) =>
+          [...rows, toRow(waitTime)].sort((a, b) => a.waitTime.name.localeCompare(b.waitTime.name)),
+        );
+        this.added.set(`Added: ${waitTime.name}. Now you can enter its waiting time.`);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.sending.set(false);
+        if (error.status === 401) {
+          this.askToLogInAgain();
+        } else {
+          this.addError.set(
+            error.status === 409 ? 'This doctor type is already on the list' : 'Not added. Please try again.',
+          );
+        }
+      },
     });
   }
 
@@ -56,7 +107,7 @@ export class StaffPage {
         }),
       error: (error: HttpErrorResponse) => {
         if (error.status === 401) {
-          this.router.navigate(['/staff/login'], { queryParams: { ended: true } });
+          this.askToLogInAgain();
         } else {
           this.change(type, { error: 'Not saved. Please try again.' });
         }
@@ -75,6 +126,10 @@ export class StaffPage {
 
   protected patientsSee(waitTime: WaitTime): string {
     return patientsSee(waitTime);
+  }
+
+  private askToLogInAgain(): void {
+    this.router.navigate(['/staff/login'], { queryParams: { ended: true } });
   }
 
   private change(type: string, changes: Partial<Row>): void {
