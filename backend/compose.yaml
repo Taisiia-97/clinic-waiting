@@ -1,0 +1,22 @@
+# Local database for development only
+name: clinic-waiting
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: clinic_waiting
+      POSTGRES_USER: clinic
+      POSTGRES_PASSWORD: clinic-dev
+    ports:
+      # Docker picks a free port, and Spring Boot finds it automatically
+      - "127.0.0.1::5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clinic -d clinic_waiting"]
+      interval: 2s
+      retries: 15
+
+volumes:
+  postgres-data:

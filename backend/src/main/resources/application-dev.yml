@@ -1,0 +1,5 @@
+# For development on your own computer only. Never use this password on a real server.
+# Login: worker
+# Password: dev-ce4761ffa1
+staff:
+  password-hash: "$2a$10$i642VFkKu7UgIQAoh42jVO.DIVkiroe4Z2l/.zft9M6VHwVxUb/Hq"

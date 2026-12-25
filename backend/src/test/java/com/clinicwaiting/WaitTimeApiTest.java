@@ -1,0 +1,234 @@
+package com.clinicwaiting;
+
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.BDDMockito.given;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Clock;
+import java.time.Instant;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+/** Checks the acceptance tests that belong to the backend, with a real PostgreSQL database. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Testcontainers
+class WaitTimeApiTest {
+
+    private static final String TEST_PASSWORD = "only-for-tests";
+
+    // The clinic is in Warsaw: one hour ahead of UTC in January
+    private static final Instant TUESDAY_10_00 = Instant.parse("2026-01-13T09:00:00Z");
+    private static final Instant MONDAY_10_00 = Instant.parse("2026-01-12T09:00:00Z");
+
+    @Container
+    @ServiceConnection
+    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17-alpine");
+
+    @DynamicPropertySource
+    static void staffPassword(DynamicPropertyRegistry registry) {
+        String hash = new BCryptPasswordEncoder(4).encode(TEST_PASSWORD);
+        registry.add("staff.password-hash", () -> hash);
+    }
+
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    WaitTimeRepository repository;
+
+    @MockitoBean
+    Clock clock;
+
+    @BeforeEach
+    void openClinicWithNoData() {
+        repository.deleteAll();
+        given(clock.instant()).willReturn(TUESDAY_10_00);
+    }
+
+    @Test
+    @DisplayName("A patient sees today's time and its last update without login")
+    void patientSeesTime() throws Exception {
+        save(DoctorType.SURGEON, 30, TUESDAY_10_00);
+
+        mvc.perform(get("/api/wait-times/surgeon"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.type").value("surgeon"))
+                .andExpect(jsonPath("$.status").value("AVAILABLE"))
+                .andExpect(jsonPath("$.waitMinutes").value(30))
+                .andExpect(jsonPath("$.updatedAt").value("2026-01-13T09:00:00Z"));
+    }
+
+    @Test
+    @DisplayName("The list shows every type of doctor")
+    void listShowsEveryType() throws Exception {
+        mvc.perform(get("/api/wait-times"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].type",
+                        contains("general-doctor", "pediatrician", "dentist", "surgeon")));
+    }
+
+    @Test
+    @DisplayName("A time saved yesterday is not shown today")
+    void yesterdayIsNotShown() throws Exception {
+        save(DoctorType.SURGEON, 30, MONDAY_10_00);
+
+        expectNoTime("NO_DATA");
+    }
+
+    @Test
+    @DisplayName("No data today is not the same as zero")
+    void noData() throws Exception {
+        expectNoTime("NO_DATA");
+    }
+
+    @Test
+    @DisplayName("Zero minutes is a real waiting time")
+    void zeroWait() throws Exception {
+        save(DoctorType.SURGEON, 0, TUESDAY_10_00);
+
+        mvc.perform(get("/api/wait-times/surgeon"))
+                .andExpect(jsonPath("$.status").value("AVAILABLE"))
+                .andExpect(jsonPath("$.waitMinutes").value(0));
+    }
+
+    @ParameterizedTest(name = "at {0}")
+    @ValueSource(strings = {"2026-01-13T06:59:59Z", "2026-01-13T17:00:00Z", "2026-01-17T09:00:00Z"})
+    @DisplayName("A closed clinic shows opening hours and no time")
+    void closedClinic(String moment) throws Exception {
+        save(DoctorType.SURGEON, 30, Instant.parse(moment));
+        given(clock.instant()).willReturn(Instant.parse(moment));
+
+        expectNoTime("CLOSED")
+                .andExpect(jsonPath("$.openingHours").value("Monday to Friday, 08:00-18:00"));
+        mvc.perform(get("/api/wait-times"))
+                .andExpect(jsonPath("$[*].status", everyItem(is("CLOSED"))));
+    }
+
+    @ParameterizedTest(name = "at {0}")
+    @ValueSource(strings = {"2026-01-13T07:00:00Z", "2026-01-13T16:59:59Z"})
+    @DisplayName("The clinic is open from the first to the last minute")
+    void openClinic(String moment) throws Exception {
+        given(clock.instant()).willReturn(Instant.parse(moment));
+
+        expectNoTime("NO_DATA");
+    }
+
+    @Test
+    @DisplayName("An unknown type of doctor returns 404")
+    void unknownType() throws Exception {
+        mvc.perform(get("/api/wait-times/abc")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("A change without login returns 401 and the time stays the same")
+    void changeWithoutLogin() throws Exception {
+        save(DoctorType.SURGEON, 30, TUESDAY_10_00);
+        String body = "{\"waitMinutes\": 5}";
+
+        mvc.perform(put("/api/wait-times/surgeon").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/wait-times/surgeon")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isUnauthorized());
+
+        expectTime(30);
+    }
+
+    @Test
+    @DisplayName("After login, a worker changes a time and patients see it")
+    void workerChangesTime() throws Exception {
+        MockHttpSession session = logIn();
+
+        change(session, "{\"waitMinutes\": 45}").andExpect(status().isOk());
+        expectTime(45);
+
+        change(session, "{\"waitMinutes\": 20}").andExpect(status().isOk());
+        expectTime(20);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {
+            "{\"waitMinutes\": -1}", "{\"waitMinutes\": 601}", "{\"waitMinutes\": \"abc\"}",
+            "{\"waitMinutes\": null}", "{}"})
+    @DisplayName("A wrong value is rejected and the old time stays")
+    void wrongValue(String body) throws Exception {
+        save(DoctorType.SURGEON, 30, TUESDAY_10_00);
+
+        change(logIn(), body).andExpect(status().isBadRequest());
+
+        expectTime(30);
+    }
+
+    @Test
+    @DisplayName("A wrong password returns 401")
+    void wrongPassword() throws Exception {
+        mvc.perform(formLogin("/api/login").user("worker").password("wrong"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("After logout, the worker can't change a time")
+    void logout() throws Exception {
+        MockHttpSession session = logIn();
+
+        mvc.perform(post("/api/logout").session(session).with(csrf())).andExpect(status().isNoContent());
+
+        change(session, "{\"waitMinutes\": 5}").andExpect(status().isUnauthorized());
+    }
+
+    private void save(DoctorType type, int minutes, Instant updatedAt) {
+        repository.save(new WaitTime(type, minutes, updatedAt));
+    }
+
+    private MockHttpSession logIn() throws Exception {
+        return (MockHttpSession) mvc.perform(formLogin("/api/login").user("worker").password(TEST_PASSWORD))
+                .andExpect(status().isNoContent())
+                .andReturn().getRequest().getSession(false);
+    }
+
+    private ResultActions change(MockHttpSession session, String body) throws Exception {
+        return mvc.perform(put("/api/wait-times/surgeon").session(session).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private void expectTime(int minutes) throws Exception {
+        mvc.perform(get("/api/wait-times/surgeon")).andExpect(jsonPath("$.waitMinutes").value(minutes));
+    }
+
+    private ResultActions expectNoTime(String status) throws Exception {
+        return mvc.perform(get("/api/wait-times/surgeon"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(status))
+                .andExpect(jsonPath("$.waitMinutes").value(nullValue()))
+                .andExpect(jsonPath("$.updatedAt").value(nullValue()));
+    }
+}

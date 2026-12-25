@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: clinic-waiting
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  servlet:
+    session:
+      cookie:
+        same-site: strict
+
+# Assumptions to check with the clinic
+clinic:
+  zone: Europe/Warsaw
+  first-day: MONDAY
+  last-day: FRIDAY
+  opens: "08:00"
+  closes: "18:00"
+
+# The shared worker account. Only the BCrypt hash of the password is stored.
+staff:
+  username: ${STAFF_USERNAME:worker}
+  password-hash: ${STAFF_PASSWORD_HASH}
