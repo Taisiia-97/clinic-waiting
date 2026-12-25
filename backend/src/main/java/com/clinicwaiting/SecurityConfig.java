@@ -26,6 +26,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/wait-times", "/api/wait-times/*").permitAll()
+                        // These pages exist only in development, see application-dev.yml
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .anyRequest().authenticated())
                 // Sends the CSRF token in a cookie that Angular reads automatically
                 .csrf(CsrfConfigurer::spa)

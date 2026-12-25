@@ -3,3 +3,12 @@
 # Password: dev-ce4761ffa1
 staff:
   password-hash: "$2a$10$i642VFkKu7UgIQAoh42jVO.DIVkiroe4Z2l/.zft9M6VHwVxUb/Hq"
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    # Sends the CSRF token, so "Try it out" also works for changes
+    csrf:
+      enabled: true

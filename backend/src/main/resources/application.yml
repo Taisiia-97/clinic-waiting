@@ -17,6 +17,13 @@ server:
       cookie:
         same-site: strict
 
+# Swagger is only for development: application-dev.yml turns it on
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
 # Assumptions to check with the clinic
 clinic:
   zone: Europe/Warsaw

@@ -1,0 +1,51 @@
+main {
+  max-width: 800px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+form {
+  display: grid;
+  grid-template-columns: 1fr 88px 88px 96px;
+  align-items: end;
+  gap: 12px;
+  padding: 16px 0;
+  border-top: 1px solid #c9ced6;
+}
+
+header button {
+  white-space: nowrap;
+}
+
+h2,
+.doctor p {
+  margin: 0;
+}
+
+h2 {
+  font-size: 18px;
+}
+
+.saved {
+  color: #27500a;
+}
+
+input,
+form button {
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  form {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+
+  .doctor {
+    grid-column: 1 / -1;
+  }
+}
