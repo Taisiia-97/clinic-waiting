@@ -6,6 +6,31 @@ Patients check today's waiting time for a doctor before they come to the clinic.
 - **Staff** log in with one shared worker account and change the time for each type of doctor.
 - The app shows times for **today only**. A time saved yesterday is never shown.
 
+## Use the app online
+
+These links work on any computer or phone:
+
+| What | Link |
+|---|---|
+| Patient page | https://clinic-waiting.onrender.com |
+| Waiting time for a surgeon | https://clinic-waiting.onrender.com/doctor/surgeon |
+| Worker login | https://clinic-waiting.onrender.com/staff/login |
+| All waiting times as API data | https://clinic-waiting.onrender.com/api/wait-times |
+
+- Patients open the address and choose a doctor. They don't need an account.
+- Staff click **Log in as worker**. The login for the demo is below.
+- Outside opening hours (Monday to Friday, 08:00-18:00, Warsaw time), the page shows "The clinic is closed now".
+- The app sleeps after 15 minutes without visitors. Then the first page can take a few minutes to open.
+
+**Worker login for the demo**
+
+| Field | Value |
+|---|---|
+| Username | `worker` |
+| Password | `Taechka97!` |
+
+This login is public, so it is only for the demo. A real clinic must use a different password.
+
 ## Photos
 
 The times in the photos are examples.
@@ -34,7 +59,7 @@ The times in the photos are examples.
 | API | Java 21, Spring Boot 4 | `backend` |
 | Database | PostgreSQL 17, Liquibase | `backend/compose.yaml`, `backend/src/main/resources/db/changelog` |
 
-## Start the app
+## Start the app on your computer (for developers)
 
 You need Java 21, Maven, Docker Desktop, and Node.js 22.22.3+, 24.15+ or 26.
 
@@ -85,26 +110,34 @@ Each waiting time has a status:
 - `NO_DATA`: staff have not saved a time today
 - `CLOSED`: the clinic is closed now
 
-**Swagger:** when the backend runs in development, open http://localhost:8080/swagger-ui.html to read about the API and try it.
+**Swagger:** when the backend runs in development, open http://localhost:8080/swagger-ui.html to read about the API and try it. This address works only on your own computer.
 To change a time there, run `POST /api/login` first with **Try it out**. After a logout, refresh the page before you log in again.
 
 Swagger is off outside development.
 
 ### Example requests
 
-Start the backend first. The commands work in Git Bash, macOS and Linux.
+The commands work in Git Bash, macOS and Linux. First, choose the app that you want to use:
+
+```bash
+# The online app
+URL=https://clinic-waiting.onrender.com
+
+# Or the app on your computer: start the backend first, and remove the # below
+# URL=http://localhost:8080
+```
 
 **As a patient**
 
 ```bash
 # All types of doctors
-curl http://localhost:8080/api/wait-times
+curl "$URL/api/wait-times"
 
 # One type of doctor
-curl http://localhost:8080/api/wait-times/surgeon
+curl "$URL/api/wait-times/surgeon"
 
 # Unknown type: returns 404
-curl -i http://localhost:8080/api/wait-times/abc
+curl -i "$URL/api/wait-times/abc"
 ```
 
 Example answer for one type:
@@ -124,40 +157,41 @@ Example answer for one type:
 
 **As a worker**
 
-Every `POST` and `PUT` needs the CSRF token from the `XSRF-TOKEN` cookie. Angular and Swagger send it automatically, but with `curl` you must send it yourself. Run these commands in the same terminal:
+Every `POST` and `PUT` needs the CSRF token from the `XSRF-TOKEN` cookie. Angular and Swagger send it automatically, but with `curl` you must send it yourself. Run these commands in the same terminal. In the online app, they change the real waiting time for a surgeon:
 
 ```bash
-# The password is at the top of backend/src/main/resources/application-dev.yml
+# Online: the password from "Worker login for the demo"
+# On your computer: the password at the top of backend/src/main/resources/application-dev.yml
 read -rsp "Worker password: " PASSWORD
 ```
 
 ```bash
 # Reads the newest token from the saved cookies
-token() { curl -s -o /dev/null -b cookies.txt -c cookies.txt http://localhost:8080/api/wait-times; awk '$6 == "XSRF-TOKEN" { print $7 }' cookies.txt; }
+token() { curl -s -o /dev/null -b cookies.txt -c cookies.txt "$URL/api/wait-times"; awk '$6 == "XSRF-TOKEN" { print $7 }' cookies.txt; }
 
 # Log in: returns 204
 curl -i -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $(token)" \
   --data-urlencode "username=worker" --data-urlencode "password=$PASSWORD" \
-  http://localhost:8080/api/login
+  "$URL/api/login"
 
 # Set the surgeon to 2 hours: returns 200
 curl -i -X PUT -b cookies.txt -H "X-XSRF-TOKEN: $(token)" \
   -H "Content-Type: application/json" -d '{"waitMinutes": 120}' \
-  http://localhost:8080/api/wait-times/surgeon
+  "$URL/api/wait-times/surgeon"
 
 # Wrong value: returns 400, and the old time stays
 curl -i -X PUT -b cookies.txt -H "X-XSRF-TOKEN: $(token)" \
   -H "Content-Type: application/json" -d '{"waitMinutes": -5}' \
-  http://localhost:8080/api/wait-times/surgeon
+  "$URL/api/wait-times/surgeon"
 
 # Log out: returns 204
 curl -i -X POST -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $(token)" \
-  http://localhost:8080/api/logout
+  "$URL/api/logout"
 
 # Change without login: returns 401
 curl -i -X PUT -b cookies.txt -H "X-XSRF-TOKEN: $(token)" \
   -H "Content-Type: application/json" -d '{"waitMinutes": 10}' \
-  http://localhost:8080/api/wait-times/surgeon
+  "$URL/api/wait-times/surgeon"
 
 rm cookies.txt
 ```
@@ -187,7 +221,7 @@ npm test
 
 ## Put the app online
 
-The app is ready for Render, with a PostgreSQL database on Aiven. See the [step-by-step instructions](DEPLOY.md).
+The app runs on Render at https://clinic-waiting.onrender.com, with a PostgreSQL database on Aiven. See the [step-by-step instructions](DEPLOY.md).
 
 ## Change the database
 
