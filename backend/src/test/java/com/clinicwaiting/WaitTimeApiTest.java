@@ -92,7 +92,9 @@ class WaitTimeApiTest {
         mvc.perform(get("/api/wait-times"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].type",
-                        contains("general-doctor", "pediatrician", "dentist", "surgeon")));
+                        contains("general-doctor", "pediatrician", "dentist", "surgeon",
+                                "gynecologist", "cardiologist", "dermatologist", "ophthalmologist",
+                                "ent-doctor", "orthopedist", "neurologist", "psychiatrist")));
     }
 
     @Test

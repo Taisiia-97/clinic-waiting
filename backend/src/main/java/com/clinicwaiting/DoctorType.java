@@ -8,7 +8,15 @@ public enum DoctorType {
     GENERAL_DOCTOR("general-doctor", "General doctor"),
     PEDIATRICIAN("pediatrician", "Pediatrician"),
     DENTIST("dentist", "Dentist"),
-    SURGEON("surgeon", "Surgeon");
+    SURGEON("surgeon", "Surgeon"),
+    GYNECOLOGIST("gynecologist", "Gynecologist"),
+    CARDIOLOGIST("cardiologist", "Heart doctor (cardiologist)"),
+    DERMATOLOGIST("dermatologist", "Skin doctor (dermatologist)"),
+    OPHTHALMOLOGIST("ophthalmologist", "Eye doctor (ophthalmologist)"),
+    ENT_DOCTOR("ent-doctor", "Ear, nose and throat doctor (ENT)"),
+    ORTHOPEDIST("orthopedist", "Bone and joint doctor (orthopedist)"),
+    NEUROLOGIST("neurologist", "Nerve and brain doctor (neurologist)"),
+    PSYCHIATRIST("psychiatrist", "Mental health doctor (psychiatrist)");
 
     private final String slug;
     private final String displayName;
