@@ -185,6 +185,10 @@ npm test
 | Worker password, as a BCrypt hash | `STAFF_PASSWORD_HASH` | None: the app doesn't start without it outside development |
 | Types of doctors | `DoctorType.java` | 12 types |
 
+## Put the app online
+
+The app is ready for Render, with a PostgreSQL database on Aiven. See the [step-by-step instructions](DEPLOY.md).
+
 ## Change the database
 
 Never edit a Liquibase file that has already run. Add a new file to `db/changelog/changes`, for example `002-add-column.xml`, and include it at the end of `db.changelog-master.xml`.

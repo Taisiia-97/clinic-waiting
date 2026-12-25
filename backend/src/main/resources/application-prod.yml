@@ -1,0 +1,24 @@
+# Settings for the real server
+server:
+  # Render tells the app which port to use
+  port: ${PORT:8080}
+  # Render receives HTTPS and sends HTTP to the app
+  forward-headers-strategy: framework
+  compression:
+    enabled: true
+  servlet:
+    session:
+      cookie:
+        secure: true
+
+spring:
+  datasource:
+    hikari:
+      # The free Aiven database allows only 20 connections
+      maximum-pool-size: 5
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          # The browser keeps the files, but asks if there is a new version
+          no-cache: true
