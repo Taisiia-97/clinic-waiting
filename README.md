@@ -6,6 +6,15 @@ Patients check today's waiting time for a doctor before they come to the clinic.
 - **Staff** log in with one shared worker account and change the time for each type of doctor.
 - The app shows times for **today only**. A time saved yesterday is never shown.
 
+## Use the app online
+
+**https://clinic-waiting.onrender.com**
+
+- Patients open the address and choose a doctor. They don't need an account.
+- Staff click **Log in as worker**. The clinic gives them the password.
+- Outside opening hours (Monday to Friday, 08:00-18:00, Warsaw time), the page shows "The clinic is closed now".
+- The app sleeps after 15 minutes without visitors. Then the first page can take a few minutes to open.
+
 ## Photos
 
 The times in the photos are examples.
@@ -34,7 +43,7 @@ The times in the photos are examples.
 | API | Java 21, Spring Boot 4 | `backend` |
 | Database | PostgreSQL 17, Liquibase | `backend/compose.yaml`, `backend/src/main/resources/db/changelog` |
 
-## Start the app
+## Start the app on your computer
 
 You need Java 21, Maven, Docker Desktop, and Node.js 22.22.3+, 24.15+ or 26.
 
@@ -105,6 +114,12 @@ curl http://localhost:8080/api/wait-times/surgeon
 
 # Unknown type: returns 404
 curl -i http://localhost:8080/api/wait-times/abc
+```
+
+You can also read the times from the online app:
+
+```bash
+curl https://clinic-waiting.onrender.com/api/wait-times
 ```
 
 Example answer for one type:
@@ -187,7 +202,7 @@ npm test
 
 ## Put the app online
 
-The app is ready for Render, with a PostgreSQL database on Aiven. See the [step-by-step instructions](DEPLOY.md).
+The app runs on Render at https://clinic-waiting.onrender.com, with a PostgreSQL database on Aiven. See the [step-by-step instructions](DEPLOY.md).
 
 ## Change the database
 

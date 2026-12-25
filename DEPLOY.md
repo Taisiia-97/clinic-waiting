@@ -1,5 +1,7 @@
 # Put the app online: Aiven and Render
 
+The app is online at **https://clinic-waiting.onrender.com**. Use these steps to create it again or to change its settings.
+
 - **Aiven** keeps the PostgreSQL database.
 - **Render** runs one service with the Java backend and the Angular pages.
 - **GitHub** keeps the code. Render builds the app from the `master` branch.
@@ -54,7 +56,7 @@ Keep the password in a password manager.
    In the first value, replace `HOST`, `PORT` and `DATABASE` with your details from Aiven. The database is usually `defaultdb`. Don't copy the whole address from Aiven: it starts with `postgres://`, and Java needs `jdbc:postgresql://` without the user and password.
 
 5. Check that the plan is **Free**, and confirm.
-6. Wait for the first build. It can take 10 minutes or more. When the service is live, Render shows its address, for example `https://clinic-waiting.onrender.com`.
+6. Wait for the first build. It can take 10 minutes or more. When the service is live, Render shows its address. Ours is https://clinic-waiting.onrender.com.
 
 ## Step 4. Check the app
 
