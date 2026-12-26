@@ -63,7 +63,8 @@ Keep the password in a password manager.
 1. Open the address. You should see "Which doctor do you need?".
 2. Choose a doctor. You should see "No waiting time yet today", or "The clinic is closed now" outside opening hours (Monday to Friday, 08:00-18:00, Warsaw time).
 3. Click **Log in as worker**, and log in with the username `worker` and your new password.
-4. Save a time, and check it on the patient page during opening hours.
+4. Add the doctor types that you need. The app starts with Dentist and Cardiologist only.
+5. Save a time, and check it on the patient page during opening hours.
 
 ## Start the database again from zero
 

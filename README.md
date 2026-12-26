@@ -253,8 +253,27 @@ npm test
 
 The app runs on Render at https://clinic-waiting.onrender.com, with a PostgreSQL database on Aiven. See the [step-by-step instructions](DEPLOY.md).
 
-## Change the database
+## Database
 
-There are two tables with a one-to-many relationship: one `doctor_type` can have many `wait_time` rows. Both use a UUID as the ID. `wait_time.doctor_type_id` points to the doctor type, but in Java only the `DoctorType` entity knows about the relationship. For now, there is one clinic, so the app keeps one time for each type and changes it.
+| Table | What it stores | Columns |
+|---|---|---|
+| `doctor_type` | The types of doctors | `id`, `slug`, `name` |
+| `wait_time` | The saved waiting times | `id`, `doctor_type_id`, `wait_minutes`, `updated_at` |
 
-Never edit a Liquibase file that has already run. Add a new file to `db/changelog/changes`, for example `003-add-column.xml`, and include it at the end of `db.changelog-master.xml`.
+- Both tables use a UUID as the ID.
+- `slug` is the name in the address, for example `dentist`. It is unique.
+- The relationship is one-to-many: one doctor type can have many waiting times. This prepares the app for more clinics. For now, there is one clinic, so the app keeps one time for each type and changes it.
+- In Java, only the `DoctorType` entity knows about the relationship.
+
+Liquibase creates the tables when the app starts. The files are in `backend/src/main/resources/db/changelog/changes`:
+
+| File | What it does |
+|---|---|
+| `001-create-doctor-type.xml` | Creates `doctor_type` and adds Dentist and Cardiologist |
+| `002-create-wait-time.xml` | Creates `wait_time` and links it to `doctor_type` |
+
+### Change the database
+
+Never edit a Liquibase file that has already run. Add a new file, for example `003-add-column.xml`, and include it at the end of `db.changelog-master.xml`.
+
+If your database has the tables from an older version, the app doesn't start. See [how to start the database again from zero](DEPLOY.md#start-the-database-again-from-zero).
