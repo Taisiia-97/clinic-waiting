@@ -14,9 +14,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,6 +27,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -64,20 +65,15 @@ class WaitTimeApiTest {
     MockMvc mvc;
 
     @Autowired
-    WaitTimeRepository repository;
-
-    @Autowired
-    DoctorTypeRepository doctorTypes;
+    JdbcTemplate database;
 
     @MockitoBean
     Clock clock;
 
     @BeforeEach
     void openClinicWithNoData() {
-        repository.deleteAll();
-        doctorTypes.findAll().stream()
-                .filter(type -> !List.of("dentist", "cardiologist").contains(type.getSlug()))
-                .forEach(doctorTypes::delete);
+        database.update("DELETE FROM wait_time");
+        database.update("DELETE FROM doctor_type WHERE slug NOT IN ('dentist', 'cardiologist')");
         given(clock.instant()).willReturn(TUESDAY_10_00);
     }
 
@@ -109,6 +105,16 @@ class WaitTimeApiTest {
         save("dentist", 30, MONDAY_10_00);
 
         expectNoTime("NO_DATA");
+    }
+
+    @Test
+    @DisplayName("If a type of doctor has many times, patients see the newest one")
+    void newestTimeIsShown() throws Exception {
+        save("dentist", 30, TUESDAY_10_00);
+        save("dentist", 60, MONDAY_10_00);
+
+        expectTime(30);
+        mvc.perform(get("/api/wait-times")).andExpect(jsonPath("$.length()").value(2));
     }
 
     @Test
@@ -288,8 +294,10 @@ class WaitTimeApiTest {
     }
 
     private void save(String slug, int minutes, Instant updatedAt) {
-        Long id = doctorTypes.findBySlug(slug).orElseThrow().getId();
-        repository.save(new WaitTime(id, minutes, updatedAt));
+        database.update("""
+                INSERT INTO wait_time (id, doctor_type_id, wait_minutes, updated_at)
+                SELECT gen_random_uuid(), id, ?, ? FROM doctor_type WHERE slug = ?""",
+                minutes, Timestamp.from(updatedAt), slug);
     }
 
     private MockHttpSession logIn() throws Exception {

@@ -51,6 +51,6 @@ public class WaitTimeController {
     public WaitTimeResponse update(
             @Parameter(example = "dentist") @PathVariable("type") String type,
             @Valid @RequestBody UpdateWaitTimeRequest request) {
-        return service.update(doctorTypes.find(type), request.waitMinutes());
+        return service.update(type, request.waitMinutes());
     }
 }

@@ -7,7 +7,7 @@
 
     <changeSet id="002-create-doctor-type" author="clinic-waiting">
         <createTable tableName="doctor_type">
-            <column name="id" type="BIGINT" autoIncrement="true">
+            <column name="id" type="UUID">
                 <constraints primaryKey="true" primaryKeyName="pk_doctor_type" nullable="false"/>
             </column>
             <column name="slug" type="VARCHAR(60)">
@@ -22,10 +22,12 @@
     <!-- The first two types. Workers add the others in the app. -->
     <changeSet id="002-insert-first-doctor-types" author="clinic-waiting">
         <insert tableName="doctor_type">
+            <column name="id" valueComputed="gen_random_uuid()"/>
             <column name="slug" value="dentist"/>
             <column name="name" value="Dentist"/>
         </insert>
         <insert tableName="doctor_type">
+            <column name="id" valueComputed="gen_random_uuid()"/>
             <column name="slug" value="cardiologist"/>
             <column name="name" value="Cardiologist"/>
         </insert>

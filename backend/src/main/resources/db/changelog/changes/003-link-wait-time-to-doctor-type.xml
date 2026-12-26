@@ -8,7 +8,8 @@
     <!-- wait_time kept the name of the old Java enum, for example DENTIST. Now it points to doctor_type. -->
     <changeSet id="003-link-wait-time-to-doctor-type" author="clinic-waiting">
         <addColumn tableName="wait_time">
-            <column name="doctor_type_id" type="BIGINT"/>
+            <column name="id" type="UUID" valueComputed="gen_random_uuid()"/>
+            <column name="doctor_type_id" type="UUID"/>
         </addColumn>
         <sql>
             UPDATE wait_time SET doctor_type_id =
@@ -21,21 +22,27 @@
 
         <dropPrimaryKey tableName="wait_time" constraintName="pk_wait_time"/>
         <dropColumn tableName="wait_time" columnName="doctor_type"/>
-        <addPrimaryKey tableName="wait_time" columnNames="doctor_type_id" constraintName="pk_wait_time"/>
+        <addPrimaryKey tableName="wait_time" columnNames="id" constraintName="pk_wait_time"/>
+
+        <!-- The column is not unique, so one doctor type can have many times: one-to-many -->
+        <addNotNullConstraint tableName="wait_time" columnName="doctor_type_id"/>
         <addForeignKeyConstraint constraintName="fk_wait_time_doctor_type"
                                  baseTableName="wait_time" baseColumnNames="doctor_type_id"
                                  referencedTableName="doctor_type" referencedColumnNames="id"/>
+        <createIndex tableName="wait_time" indexName="ix_wait_time_doctor_type">
+            <column name="doctor_type_id"/>
+        </createIndex>
 
-        <!-- The old enum knew only its own types, so other times are deleted -->
+        <!-- The old table had one time for each enum type, so only the newest ones stay -->
         <rollback>
-            ALTER TABLE wait_time DROP CONSTRAINT fk_wait_time_doctor_type;
-            ALTER TABLE wait_time DROP CONSTRAINT pk_wait_time;
             ALTER TABLE wait_time ADD COLUMN doctor_type VARCHAR(30);
             UPDATE wait_time SET doctor_type =
                 (SELECT upper(slug) FROM doctor_type t
                  WHERE t.id = wait_time.doctor_type_id AND slug IN ('dentist', 'cardiologist'));
-            DELETE FROM wait_time WHERE doctor_type IS NULL;
+            DELETE FROM wait_time WHERE doctor_type IS NULL OR id NOT IN
+                (SELECT DISTINCT ON (doctor_type_id) id FROM wait_time ORDER BY doctor_type_id, updated_at DESC);
             ALTER TABLE wait_time DROP COLUMN doctor_type_id;
+            ALTER TABLE wait_time DROP COLUMN id;
             ALTER TABLE wait_time ADD CONSTRAINT pk_wait_time PRIMARY KEY (doctor_type);
         </rollback>
     </changeSet>

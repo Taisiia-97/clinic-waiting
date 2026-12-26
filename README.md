@@ -255,4 +255,6 @@ The app runs on Render at https://clinic-waiting.onrender.com, with a PostgreSQL
 
 ## Change the database
 
+There are two tables with a one-to-many relationship: one `doctor_type` can have many `wait_time` rows. Both use a UUID as the ID. `wait_time.doctor_type_id` points to the doctor type, but in Java only the `DoctorType` entity knows about the relationship. For now, there is one clinic, so the app keeps one time for each type and changes it.
+
 Never edit a Liquibase file that has already run. Add a new file to `db/changelog/changes`, for example `004-add-column.xml`, and include it at the end of `db.changelog-master.xml`.
