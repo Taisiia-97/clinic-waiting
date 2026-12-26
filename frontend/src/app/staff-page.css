@@ -18,6 +18,34 @@ form {
   border-top: 1px solid #c9ced6;
 }
 
+input,
+form button {
+  margin: 0;
+}
+
+.new-type {
+  grid-template-columns: 1fr 96px 96px;
+}
+
+.new-type input {
+  margin-top: 4px;
+}
+
+.add {
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.plus {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.error:empty,
+.saved:empty {
+  display: none;
+}
+
 header button {
   white-space: nowrap;
 }
@@ -35,16 +63,16 @@ h2 {
   color: #27500a;
 }
 
-input,
-form button {
-  margin: 0;
-}
-
 @media (max-width: 600px) {
   form {
     grid-template-columns: 1fr 1fr 1fr;
   }
 
+  .new-type {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .new-type label,
   .doctor {
     grid-column: 1 / -1;
   }

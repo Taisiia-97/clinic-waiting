@@ -101,6 +101,43 @@ describe('Staff pages', () => {
     expect(textOf(surgeon)).toContain('Enter hours from 0 to 10 and minutes from 0 to 59');
   });
 
+  async function openAddForm(): Promise<HTMLFormElement> {
+    await openDashboard();
+    const plus = [...page().querySelectorAll('button')].find((b) => textOf(b) === '+ Add a new doctor type')!;
+    plus.click();
+    harness.detectChanges();
+    return page().querySelector<HTMLFormElement>('.new-type')!;
+  }
+
+  it('adds a new doctor type to the dashboard in alphabetical order', async () => {
+    submit(await openAddForm(), ['Neurologist']);
+    const request = http.expectOne('/api/doctor-types');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ name: 'Neurologist' });
+    request.flush(waitTime({ type: 'neurologist', name: 'Neurologist', status: 'NO_DATA', ...noTime }));
+    harness.detectChanges();
+
+    expect([...page().querySelectorAll('h2')].map(textOf)).toEqual(['Dentist', 'Neurologist', 'Surgeon']);
+    expect(textOf(page())).toContain('Added: Neurologist.');
+    expect(page().querySelector('.new-type')).toBeNull();
+  });
+
+  it('says that a doctor type is already on the list and keeps the form open', async () => {
+    submit(await openAddForm(), ['Dentist']);
+    http.expectOne('/api/doctor-types').flush(null, { status: 409, statusText: 'Conflict' });
+    harness.detectChanges();
+
+    expect(textOf(page())).toContain('This doctor type is already on the list');
+    expect(page().querySelector('.new-type')).not.toBeNull();
+  });
+
+  it('refuses an empty doctor type and sends nothing', async () => {
+    submit(await openAddForm(), ['  ']);
+
+    http.expectNone('/api/doctor-types');
+    expect(textOf(page())).toContain('Enter a name with letters');
+  });
+
   it('asks the worker to log in again when the login has ended', async () => {
     const [surgeon] = await openDashboard();
     submit(surgeon, ['0', '20']);

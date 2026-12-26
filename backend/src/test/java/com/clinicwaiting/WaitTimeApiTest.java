@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +27,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -63,47 +65,56 @@ class WaitTimeApiTest {
     MockMvc mvc;
 
     @Autowired
-    WaitTimeRepository repository;
+    JdbcTemplate database;
 
     @MockitoBean
     Clock clock;
 
     @BeforeEach
     void openClinicWithNoData() {
-        repository.deleteAll();
+        database.update("DELETE FROM wait_time");
+        database.update("DELETE FROM doctor_type WHERE slug NOT IN ('dentist', 'cardiologist')");
         given(clock.instant()).willReturn(TUESDAY_10_00);
     }
 
     @Test
     @DisplayName("A patient sees today's time and its last update without login")
     void patientSeesTime() throws Exception {
-        save(DoctorType.SURGEON, 30, TUESDAY_10_00);
+        save("dentist", 30, TUESDAY_10_00);
 
-        mvc.perform(get("/api/wait-times/surgeon"))
+        mvc.perform(get("/api/wait-times/dentist"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.type").value("surgeon"))
+                .andExpect(jsonPath("$.type").value("dentist"))
                 .andExpect(jsonPath("$.status").value("AVAILABLE"))
                 .andExpect(jsonPath("$.waitMinutes").value(30))
                 .andExpect(jsonPath("$.updatedAt").value("2026-01-13T09:00:00Z"));
     }
 
     @Test
-    @DisplayName("The list shows every type of doctor")
+    @DisplayName("The list starts with two types of doctors")
     void listShowsEveryType() throws Exception {
         mvc.perform(get("/api/wait-times"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].type",
-                        contains("general-doctor", "pediatrician", "dentist", "surgeon",
-                                "gynecologist", "cardiologist", "dermatologist", "ophthalmologist",
-                                "ent-doctor", "orthopedist", "neurologist", "psychiatrist")));
+                        contains("cardiologist", "dentist")));
     }
 
     @Test
     @DisplayName("A time saved yesterday is not shown today")
     void yesterdayIsNotShown() throws Exception {
-        save(DoctorType.SURGEON, 30, MONDAY_10_00);
+        save("dentist", 30, MONDAY_10_00);
 
         expectNoTime("NO_DATA");
+    }
+
+    @Test
+    @DisplayName("If a type of doctor has many times, patients see the newest one")
+    void newestTimeIsShown() throws Exception {
+        save("dentist", 30, TUESDAY_10_00);
+        save("dentist", 60, MONDAY_10_00);
+
+        expectTime(30);
+        mvc.perform(get("/api/wait-times")).andExpect(jsonPath("$.length()").value(2));
     }
 
     @Test
@@ -115,9 +126,9 @@ class WaitTimeApiTest {
     @Test
     @DisplayName("Zero minutes is a real waiting time")
     void zeroWait() throws Exception {
-        save(DoctorType.SURGEON, 0, TUESDAY_10_00);
+        save("dentist", 0, TUESDAY_10_00);
 
-        mvc.perform(get("/api/wait-times/surgeon"))
+        mvc.perform(get("/api/wait-times/dentist"))
                 .andExpect(jsonPath("$.status").value("AVAILABLE"))
                 .andExpect(jsonPath("$.waitMinutes").value(0));
     }
@@ -126,7 +137,7 @@ class WaitTimeApiTest {
     @ValueSource(strings = {"2026-01-13T06:59:59Z", "2026-01-13T17:00:00Z", "2026-01-17T09:00:00Z"})
     @DisplayName("A closed clinic shows opening hours and no time")
     void closedClinic(String moment) throws Exception {
-        save(DoctorType.SURGEON, 30, Instant.parse(moment));
+        save("dentist", 30, Instant.parse(moment));
         given(clock.instant()).willReturn(Instant.parse(moment));
 
         expectNoTime("CLOSED")
@@ -153,13 +164,13 @@ class WaitTimeApiTest {
     @Test
     @DisplayName("A change without login returns 401 and the time stays the same")
     void changeWithoutLogin() throws Exception {
-        save(DoctorType.SURGEON, 30, TUESDAY_10_00);
+        save("dentist", 30, TUESDAY_10_00);
         String body = "{\"waitMinutes\": 5}";
 
-        mvc.perform(put("/api/wait-times/surgeon").with(csrf())
+        mvc.perform(put("/api/wait-times/dentist").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(put("/api/wait-times/surgeon")
+        mvc.perform(put("/api/wait-times/dentist")
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isUnauthorized());
 
@@ -184,11 +195,61 @@ class WaitTimeApiTest {
             "{\"waitMinutes\": null}", "{}"})
     @DisplayName("A wrong value is rejected and the old time stays")
     void wrongValue(String body) throws Exception {
-        save(DoctorType.SURGEON, 30, TUESDAY_10_00);
+        save("dentist", 30, TUESDAY_10_00);
 
         change(logIn(), body).andExpect(status().isBadRequest());
 
         expectTime(30);
+    }
+
+    @Test
+    @DisplayName("A worker adds a new type of doctor, and patients can choose it")
+    void workerAddsDoctorType() throws Exception {
+        MockHttpSession session = logIn();
+
+        addType(session, "  Eye doctor   (ophthalmologist) ")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.type").value("eye-doctor-ophthalmologist"))
+                .andExpect(jsonPath("$.name").value("Eye doctor (ophthalmologist)"))
+                .andExpect(jsonPath("$.status").value("NO_DATA"));
+
+        mvc.perform(get("/api/wait-times"))
+                .andExpect(jsonPath("$[*].type",
+                        contains("cardiologist", "dentist", "eye-doctor-ophthalmologist")));
+        mvc.perform(put("/api/wait-times/eye-doctor-ophthalmologist").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"waitMinutes\": 15}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/wait-times/eye-doctor-ophthalmologist"))
+                .andExpect(jsonPath("$.waitMinutes").value(15));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"Dentist", " dentist ", "DENTIST!"})
+    @DisplayName("The same type of doctor can't be added twice")
+    void sameDoctorType(String name) throws Exception {
+        addType(logIn(), name).andExpect(status().isConflict());
+
+        expectTwoTypes();
+    }
+
+    @ParameterizedTest(name = "\"{0}\"")
+    @ValueSource(strings = {"", "   ", "123", "---",
+            "A name that is much longer than sixty characters is not allowed"})
+    @DisplayName("A type of doctor needs a real name")
+    void wrongDoctorTypeName(String name) throws Exception {
+        addType(logIn(), name).andExpect(status().isBadRequest());
+
+        expectTwoTypes();
+    }
+
+    @Test
+    @DisplayName("Nobody can add a type of doctor without login")
+    void addDoctorTypeWithoutLogin() throws Exception {
+        mvc.perform(post("/api/doctor-types").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\": \"Surgeon\"}"))
+                .andExpect(status().isUnauthorized());
+
+        expectTwoTypes();
     }
 
     @Test
@@ -202,7 +263,7 @@ class WaitTimeApiTest {
     @Test
     @DisplayName("Page addresses open Angular, but unknown API addresses stay closed")
     void pageAddresses() throws Exception {
-        for (String page : new String[] {"/doctor/surgeon", "/staff", "/staff/login", "/abc"}) {
+        for (String page : new String[] {"/doctor/dentist", "/staff", "/staff/login", "/abc"}) {
             mvc.perform(get(page)).andExpect(status().isOk()).andExpect(forwardedUrl("/index.html"));
         }
         mvc.perform(get("/api/abc")).andExpect(status().isUnauthorized());
@@ -232,8 +293,11 @@ class WaitTimeApiTest {
         change(session, "{\"waitMinutes\": 5}").andExpect(status().isUnauthorized());
     }
 
-    private void save(DoctorType type, int minutes, Instant updatedAt) {
-        repository.save(new WaitTime(type, minutes, updatedAt));
+    private void save(String slug, int minutes, Instant updatedAt) {
+        database.update("""
+                INSERT INTO wait_time (id, doctor_type_id, wait_minutes, updated_at)
+                SELECT gen_random_uuid(), id, ?, ? FROM doctor_type WHERE slug = ?""",
+                minutes, Timestamp.from(updatedAt), slug);
     }
 
     private MockHttpSession logIn() throws Exception {
@@ -243,16 +307,26 @@ class WaitTimeApiTest {
     }
 
     private ResultActions change(MockHttpSession session, String body) throws Exception {
-        return mvc.perform(put("/api/wait-times/surgeon").session(session).with(csrf())
+        return mvc.perform(put("/api/wait-times/dentist").session(session).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
+    private ResultActions addType(MockHttpSession session, String name) throws Exception {
+        return mvc.perform(post("/api/doctor-types").session(session).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\": \"%s\"}".formatted(name)));
+    }
+
+    private void expectTwoTypes() throws Exception {
+        mvc.perform(get("/api/wait-times"))
+                .andExpect(jsonPath("$[*].type", contains("cardiologist", "dentist")));
+    }
+
     private void expectTime(int minutes) throws Exception {
-        mvc.perform(get("/api/wait-times/surgeon")).andExpect(jsonPath("$.waitMinutes").value(minutes));
+        mvc.perform(get("/api/wait-times/dentist")).andExpect(jsonPath("$.waitMinutes").value(minutes));
     }
 
     private ResultActions expectNoTime(String status) throws Exception {
-        return mvc.perform(get("/api/wait-times/surgeon"))
+        return mvc.perform(get("/api/wait-times/dentist"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(status))
                 .andExpect(jsonPath("$.waitMinutes").value(nullValue()))

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="001-create-doctor-type" author="clinic-waiting">
+        <createTable tableName="doctor_type">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" primaryKeyName="pk_doctor_type" nullable="false"/>
+            </column>
+            <column name="slug" type="VARCHAR(60)">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uq_doctor_type_slug"/>
+            </column>
+            <column name="name" type="VARCHAR(60)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <!-- The first two types. Workers add the others in the app. -->
+    <changeSet id="001-insert-first-doctor-types" author="clinic-waiting">
+        <insert tableName="doctor_type">
+            <column name="id" valueComputed="gen_random_uuid()"/>
+            <column name="slug" value="dentist"/>
+            <column name="name" value="Dentist"/>
+        </insert>
+        <insert tableName="doctor_type">
+            <column name="id" valueComputed="gen_random_uuid()"/>
+            <column name="slug" value="cardiologist"/>
+            <column name="name" value="Cardiologist"/>
+        </insert>
+
+        <rollback>
+            <delete tableName="doctor_type">
+                <where>slug IN ('dentist', 'cardiologist')</where>
+            </delete>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

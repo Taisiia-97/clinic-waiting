@@ -1,20 +1,21 @@
 package com.clinicwaiting;
 
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.UUID;
 
-/** The last waiting time that staff saved for one type of doctor. */
+/** The last waiting time that staff saved. DoctorType knows which times belong to it. */
 @Entity
 @Table(name = "wait_time")
 public class WaitTime {
 
     @Id
-    @Enumerated(EnumType.STRING)
-    private DoctorType doctorType;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
 
     private int waitMinutes;
 
@@ -24,14 +25,18 @@ public class WaitTime {
         // Needed by JPA
     }
 
-    public WaitTime(DoctorType doctorType, int waitMinutes, Instant updatedAt) {
-        this.doctorType = doctorType;
+    public WaitTime(int waitMinutes, Instant updatedAt) {
         this.waitMinutes = waitMinutes;
         this.updatedAt = updatedAt;
     }
 
-    public DoctorType getDoctorType() {
-        return doctorType;
+    public void change(int waitMinutes, Instant updatedAt) {
+        this.waitMinutes = waitMinutes;
+        this.updatedAt = updatedAt;
+    }
+
+    public UUID getId() {
+        return id;
     }
 
     public int getWaitMinutes() {

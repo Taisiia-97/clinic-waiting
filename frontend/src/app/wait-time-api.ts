@@ -19,6 +19,11 @@ export class WaitTimeApi {
     return this.http.put<WaitTime>(`/api/wait-times/${encodeURIComponent(type)}`, { waitMinutes });
   }
 
+  /** Adds a new type of doctor. It has no waiting time yet. */
+  addDoctorType(name: string): Observable<WaitTime> {
+    return this.http.post<WaitTime>('/api/doctor-types', { name });
+  }
+
   /** Succeeds only when a worker is logged in. */
   checkSession(): Observable<void> {
     return this.http.get<void>('/api/session');

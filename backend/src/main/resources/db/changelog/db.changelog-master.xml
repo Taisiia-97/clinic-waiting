@@ -6,6 +6,7 @@
                             http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
 
     <!-- The list of all database changes, in order. Add new files at the end. -->
-    <include file="changes/001-create-wait-time.xml" relativeToChangelogFile="true"/>
+    <include file="changes/001-create-doctor-type.xml" relativeToChangelogFile="true"/>
+    <include file="changes/002-create-wait-time.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

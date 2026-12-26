@@ -9,6 +9,23 @@
     <button type="button" (click)="load()">Try again</button>
   }
 
+  @if (adding()) {
+    <form class="new-type" (submit)="$event.preventDefault(); addType(name.value)">
+      <label>
+        Name of the new doctor type
+        <input #name name="name" maxlength="60" autocomplete="off" placeholder="For example, Surgeon" />
+      </label>
+      <button type="submit" class="main">{{ sending() ? 'Adding...' : 'Add' }}</button>
+      <button type="button" (click)="closeForm()">Cancel</button>
+    </form>
+  } @else {
+    <button type="button" class="add" (click)="openForm()">
+      <span class="plus" aria-hidden="true">+</span> Add a new doctor type
+    </button>
+  }
+  <p class="error" role="alert">{{ addError() }}</p>
+  <p class="saved" aria-live="polite">{{ added() }}</p>
+
   @for (row of rows(); track row.waitTime.type) {
     <form (submit)="$event.preventDefault(); save(row.waitTime.type, hours.value, minutes.value)">
       <div class="doctor">
