@@ -13,7 +13,7 @@
     <form class="new-type" (submit)="$event.preventDefault(); addType(name.value)">
       <label>
         Name of the new doctor type
-        <input #name name="name" maxlength="60" autocomplete="off" placeholder="For example, Surgeon" />
+        <input #name name="name" maxlength="60" autocomplete="off" />
       </label>
       <button type="submit" class="main">{{ sending() ? 'Adding...' : 'Add' }}</button>
       <button type="button" (click)="closeForm()">Cancel</button>

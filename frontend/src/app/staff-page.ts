@@ -60,7 +60,7 @@ export class StaffPage {
       return;
     }
     if (!/\p{L}/u.test(name)) {
-      this.addError.set('Enter a name with letters, for example Surgeon');
+      this.addError.set('Enter a name with letters');
       return;
     }
     this.addError.set('');

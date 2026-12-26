@@ -5,8 +5,8 @@ export const AT_10_15 = new Date(2026, 0, 13, 10, 15).toISOString();
 
 export function waitTime(changes: Partial<WaitTime> = {}): WaitTime {
   return {
-    type: 'surgeon',
-    name: 'Surgeon',
+    type: 'cardiologist',
+    name: 'Cardiologist',
     status: 'AVAILABLE',
     waitMinutes: 30,
     updatedAt: AT_10_15,

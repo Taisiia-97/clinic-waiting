@@ -74,31 +74,31 @@ describe('Staff pages', () => {
   });
 
   it('shows every type with its time in hours and minutes', async () => {
-    const [surgeon, dentist] = await openDashboard();
+    const [cardiologist, dentist] = await openDashboard();
 
-    expect(textOf(surgeon)).toContain('Surgeon 1 hour 30 minutes, 10:15');
-    expect([...surgeon.querySelectorAll('input')].map((field) => field.value)).toEqual(['1', '30']);
+    expect(textOf(cardiologist)).toContain('Cardiologist 1 hour 30 minutes, 10:15');
+    expect([...cardiologist.querySelectorAll('input')].map((field) => field.value)).toEqual(['1', '30']);
     expect(textOf(dentist)).toContain('Dentist No waiting time yet today');
   });
 
   it('saves 2 hours as 120 minutes', async () => {
-    const [surgeon] = await openDashboard();
-    submit(surgeon, ['2', '0']);
-    const request = http.expectOne('/api/wait-times/surgeon');
+    const [cardiologist] = await openDashboard();
+    submit(cardiologist, ['2', '0']);
+    const request = http.expectOne('/api/wait-times/cardiologist');
     expect(request.request.method).toBe('PUT');
     expect(request.request.body).toEqual({ waitMinutes: 120 });
     request.flush(waitTime({ waitMinutes: 120 }));
     harness.detectChanges();
 
-    expect(textOf(surgeon)).toContain('Saved: 2 hours, 10:15');
+    expect(textOf(cardiologist)).toContain('Saved: 2 hours, 10:15');
   });
 
   it('refuses a wrong value and sends nothing', async () => {
-    const [surgeon] = await openDashboard();
-    submit(surgeon, ['-5', '0']);
+    const [cardiologist] = await openDashboard();
+    submit(cardiologist, ['-5', '0']);
 
-    http.expectNone('/api/wait-times/surgeon');
-    expect(textOf(surgeon)).toContain('Enter hours from 0 to 10 and minutes from 0 to 59');
+    http.expectNone('/api/wait-times/cardiologist');
+    expect(textOf(cardiologist)).toContain('Enter hours from 0 to 10 and minutes from 0 to 59');
   });
 
   async function openAddForm(): Promise<HTMLFormElement> {
@@ -110,15 +110,15 @@ describe('Staff pages', () => {
   }
 
   it('adds a new doctor type to the dashboard in alphabetical order', async () => {
-    submit(await openAddForm(), ['Neurologist']);
+    submit(await openAddForm(), ['Allergist']);
     const request = http.expectOne('/api/doctor-types');
     expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({ name: 'Neurologist' });
-    request.flush(waitTime({ type: 'neurologist', name: 'Neurologist', status: 'NO_DATA', ...noTime }));
+    expect(request.request.body).toEqual({ name: 'Allergist' });
+    request.flush(waitTime({ type: 'allergist', name: 'Allergist', status: 'NO_DATA', ...noTime }));
     harness.detectChanges();
 
-    expect([...page().querySelectorAll('h2')].map(textOf)).toEqual(['Dentist', 'Neurologist', 'Surgeon']);
-    expect(textOf(page())).toContain('Added: Neurologist.');
+    expect([...page().querySelectorAll('h2')].map(textOf)).toEqual(['Allergist', 'Cardiologist', 'Dentist']);
+    expect(textOf(page())).toContain('Added: Allergist.');
     expect(page().querySelector('.new-type')).toBeNull();
   });
 
@@ -139,9 +139,9 @@ describe('Staff pages', () => {
   });
 
   it('asks the worker to log in again when the login has ended', async () => {
-    const [surgeon] = await openDashboard();
-    submit(surgeon, ['0', '20']);
-    http.expectOne('/api/wait-times/surgeon').flush(null, NO_LOGIN);
+    const [cardiologist] = await openDashboard();
+    submit(cardiologist, ['0', '20']);
+    http.expectOne('/api/wait-times/cardiologist').flush(null, NO_LOGIN);
 
     await vi.waitFor(() => expect(url()).toBe('/staff/login?ended=true'));
     harness.detectChanges();
