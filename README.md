@@ -41,7 +41,7 @@ The times in the photos are examples.
 
 | No time yet today | Clinic closed |
 |---|---|
-| <img src="docs/images/patient-no-data.png" alt="Patient page: no waiting time yet today for a surgeon" width="300"> | <img src="docs/images/patient-closed.png" alt="Patient page: the clinic is closed now, with the opening hours" width="300"> |
+| <img src="docs/images/patient-no-data.png" alt="Patient page: no waiting time yet today for a dentist" width="300"> | <img src="docs/images/patient-closed.png" alt="Patient page: the clinic is closed now, with the opening hours" width="300"> |
 
 **Worker login**
 
@@ -61,7 +61,7 @@ The app starts with two types: **Dentist** and **Cardiologist**. A worker can ad
 
 1. Log in as a worker.
 2. On the staff dashboard, click **+ Add a new doctor type**.
-3. Enter the name, for example "Surgeon", and click **Add**.
+3. Enter the name, for example "Neurologist", and click **Add**.
 
 The new type appears on the dashboard, and patients see it in the list when they open or refresh the page. It shows "No waiting time yet today" until a worker saves a time.
 
@@ -119,7 +119,7 @@ mvn spring-boot:run "-Dspring-boot.run.arguments=--clinic.opens=00:00 --clinic.c
 | `GET /api/wait-times` | Gets today's times for all types | Everyone |
 | `GET /api/wait-times/{type}` | Gets today's time for one type, for example `dentist` | Everyone |
 | `PUT /api/wait-times/{type}` | Changes the time, for example `{"waitMinutes": 120}` | Staff |
-| `POST /api/doctor-types` | Adds a new type of doctor, for example `{"name": "Surgeon"}` | Staff |
+| `POST /api/doctor-types` | Adds a new type of doctor, for example `{"name": "Neurologist"}` | Staff |
 | `POST /api/login` | Logs in a worker | Staff |
 | `POST /api/logout` | Logs out a worker | Staff |
 | `GET /api/session` | Checks if a worker is logged in | Staff |
@@ -211,7 +211,7 @@ curl -i -X POST -b cookies.txt -H "X-XSRF-TOKEN: $(token)" \
 
 # Add a new type: returns 201. Remove the # below to run it. You can't delete a type later.
 # curl -i -X POST -b cookies.txt -H "X-XSRF-TOKEN: $(token)" \
-#   -H "Content-Type: application/json" -d '{"name": "Surgeon"}' \
+#   -H "Content-Type: application/json" -d '{"name": "Neurologist"}' \
 #   "$URL/api/doctor-types"
 
 # Log out: returns 204

@@ -246,7 +246,7 @@ class WaitTimeApiTest {
     @DisplayName("Nobody can add a type of doctor without login")
     void addDoctorTypeWithoutLogin() throws Exception {
         mvc.perform(post("/api/doctor-types").with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\": \"Surgeon\"}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\": \"Neurologist\"}"))
                 .andExpect(status().isUnauthorized());
 
         expectTwoTypes();

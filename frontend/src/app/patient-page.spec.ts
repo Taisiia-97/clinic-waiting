@@ -37,12 +37,12 @@ describe('PatientPage', () => {
 
   async function open(url: string): Promise<void> {
     await harness.navigateByUrl(url);
-    http.expectOne('/api/wait-times').flush([waitTime({ type: 'dentist', name: 'Dentist' }), waitTime()]);
+    http.expectOne('/api/wait-times').flush([waitTime(), waitTime({ type: 'dentist', name: 'Dentist' })]);
     await settle();
   }
 
   async function answer(changes: Partial<WaitTime>): Promise<void> {
-    http.expectOne('/api/wait-times/surgeon').flush(waitTime(changes));
+    http.expectOne('/api/wait-times/cardiologist').flush(waitTime(changes));
     await settle();
   }
 
@@ -50,7 +50,7 @@ describe('PatientPage', () => {
     await open('/');
 
     const options = [...page().querySelectorAll('option')].map(textOf);
-    expect(options).toEqual(['Choose a doctor', 'Dentist', 'Surgeon']);
+    expect(options).toEqual(['Choose a doctor', 'Cardiologist', 'Dentist']);
     expect(page().querySelector('input')).toBeNull();
     expect(banner()).toBeNull();
   });
@@ -58,7 +58,7 @@ describe('PatientPage', () => {
   it('shows the time right after the patient chooses a doctor', async () => {
     await open('/');
     const list = page().querySelector('select')!;
-    list.value = 'surgeon';
+    list.value = 'cardiologist';
     list.dispatchEvent(new Event('change'));
     // The address changes, the page gets the new doctor, and then it asks for the time
     for (let step = 0; step < 3; step++) {
@@ -66,7 +66,7 @@ describe('PatientPage', () => {
     }
     await answer({ waitMinutes: 90 });
 
-    expect(TestBed.inject(Router).url).toBe('/doctor/surgeon');
+    expect(TestBed.inject(Router).url).toBe('/doctor/cardiologist');
     expect(textOf(banner()!)).toBe('About 1 hour 30 minutes');
     expect(textOf(page())).toContain('Last updated today at 10:15');
     expect(page().querySelector('select')).toBe(list);
@@ -79,7 +79,7 @@ describe('PatientPage', () => {
   ] as [string, Partial<WaitTime>, string, string, string][])(
     'shows a clear message: %s',
     async (_, changes, title, color, detail) => {
-      await open('/doctor/surgeon');
+      await open('/doctor/cardiologist');
       await answer(changes);
 
       expect(textOf(banner()!)).toBe(title);
@@ -89,7 +89,7 @@ describe('PatientPage', () => {
   );
 
   it('asks for a new time every 30 seconds', async () => {
-    await open('/doctor/surgeon');
+    await open('/doctor/cardiologist');
     await answer({ waitMinutes: 30 });
     await settle(30_000);
     await answer({ waitMinutes: 20 });
@@ -98,10 +98,10 @@ describe('PatientPage', () => {
   });
 
   it('hides the old time when there is no connection, and can try again', async () => {
-    await open('/doctor/surgeon');
+    await open('/doctor/cardiologist');
     await answer({ waitMinutes: 30 });
     await settle(30_000);
-    http.expectOne('/api/wait-times/surgeon').error(new ProgressEvent('error'));
+    http.expectOne('/api/wait-times/cardiologist').error(new ProgressEvent('error'));
     await settle();
 
     expect(textOf(banner()!)).toBe("We can't load the waiting time");

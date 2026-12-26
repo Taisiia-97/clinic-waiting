@@ -2,7 +2,7 @@ import { Routes, UrlMatchResult, UrlSegment } from '@angular/router';
 import { PatientPage } from './patient-page';
 import { staffGuard } from './staff.guard';
 
-/** Matches "/" and "/doctor/surgeon" with one route, so the page stays open when the doctor changes. */
+/** Matches "/" and "/doctor/dentist" with one route, so the page stays open when the doctor changes. */
 function patientPage(segments: UrlSegment[]): UrlMatchResult | null {
   if (segments.length === 0) {
     return { consumed: [] };
