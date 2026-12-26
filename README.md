@@ -247,7 +247,7 @@ npm test
 | Opening days, hours and time zone | `clinic` in `application.yml` | Monday to Friday, 08:00-18:00, Warsaw |
 | Worker username | `STAFF_USERNAME` | `worker` |
 | Worker password, as a BCrypt hash | `STAFF_PASSWORD_HASH` | None: the app doesn't start without it outside development |
-| Types of doctors | Staff dashboard. The first two are in `002-create-doctor-type.xml` | Dentist and Cardiologist |
+| Types of doctors | Staff dashboard. The first two are in `001-create-doctor-type.xml` | Dentist and Cardiologist |
 
 ## Put the app online
 
@@ -257,4 +257,4 @@ The app runs on Render at https://clinic-waiting.onrender.com, with a PostgreSQL
 
 There are two tables with a one-to-many relationship: one `doctor_type` can have many `wait_time` rows. Both use a UUID as the ID. `wait_time.doctor_type_id` points to the doctor type, but in Java only the `DoctorType` entity knows about the relationship. For now, there is one clinic, so the app keeps one time for each type and changes it.
 
-Never edit a Liquibase file that has already run. Add a new file to `db/changelog/changes`, for example `004-add-column.xml`, and include it at the end of `db.changelog-master.xml`.
+Never edit a Liquibase file that has already run. Add a new file to `db/changelog/changes`, for example `003-add-column.xml`, and include it at the end of `db.changelog-master.xml`.

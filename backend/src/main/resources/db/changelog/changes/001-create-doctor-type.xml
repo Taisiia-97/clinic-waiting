@@ -5,7 +5,7 @@
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
                             http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
 
-    <changeSet id="002-create-doctor-type" author="clinic-waiting">
+    <changeSet id="001-create-doctor-type" author="clinic-waiting">
         <createTable tableName="doctor_type">
             <column name="id" type="UUID">
                 <constraints primaryKey="true" primaryKeyName="pk_doctor_type" nullable="false"/>
@@ -20,7 +20,7 @@
     </changeSet>
 
     <!-- The first two types. Workers add the others in the app. -->
-    <changeSet id="002-insert-first-doctor-types" author="clinic-waiting">
+    <changeSet id="001-insert-first-doctor-types" author="clinic-waiting">
         <insert tableName="doctor_type">
             <column name="id" valueComputed="gen_random_uuid()"/>
             <column name="slug" value="dentist"/>

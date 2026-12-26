@@ -65,6 +65,39 @@ Keep the password in a password manager.
 3. Click **Log in as worker**, and log in with the username `worker` and your new password.
 4. Save a time, and check it on the patient page during opening hours.
 
+## Start the database again from zero
+
+Do this only when the Liquibase files were written again from the beginning. **It deletes all doctor types and waiting times, and you can't undo it.**
+
+**On your computer**
+
+1. Stop the backend.
+2. In the project folder, run:
+
+   ```powershell
+   docker compose -f backend/compose.yaml down -v
+   ```
+
+3. Start the backend. It creates an empty database and the new tables.
+
+**On Aiven**
+
+1. Merge the pull request with the new Liquibase files. Render starts to build the app.
+2. Connect to the database. Replace `HOST` and `PORT` with your details from Aiven, and enter the Aiven password when the command asks for it:
+
+   ```powershell
+   docker run --rm -it postgres:17-alpine psql "host=HOST port=PORT dbname=defaultdb user=avnadmin sslmode=require"
+   ```
+
+3. Delete the old tables:
+
+   ```sql
+   DROP TABLE IF EXISTS wait_time, doctor_type, databasechangelog, databasechangeloglock;
+   ```
+
+4. Write `\q` to close the connection.
+5. Wait for the status **Live** on Render. If the deploy failed, click **Manual Deploy**, and then **Deploy latest commit**.
+
 ## Good to know
 
 - **Sleep:** the free service sleeps after 15 minutes without visitors. The next visitor waits until the app starts again, which took about 2.5 minutes in our test. Before a demo, open the page early.
@@ -83,6 +116,7 @@ Open the service on Render and read **Logs**.
 | `password authentication failed` | Check the database user and password |
 | `UnknownHostException` | Check the host in `SPRING_DATASOURCE_URL` |
 | `Connection refused` or `connect timed out` | Check the port, and that the Aiven service is **Running** |
+| `relation "wait_time" already exists` | The old tables are still there. See "Start the database again from zero" |
 | `'url' must start with "jdbc"` | The address must start with `jdbc:postgresql://` |
 
 If the login always says "Wrong username or password", check that `STAFF_PASSWORD_HASH` starts with `$2y$10$` and has no spaces.
